@@ -5,103 +5,23 @@
   <title>Dependency Graph (Cytoscape)</title>
   <script src="https://unpkg.com/cytoscape@3/dist/cytoscape.min.js"></script>
   <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #0b1021;
-      color: #e4e7f1;
-    }
-    body {
-      display: flex;
-      flex-direction: column;
-    }
-    #toolbar {
-      padding: 8px 12px;
-      background: #11172e;
-      border-bottom: 1px solid #1f2a4d;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 14px;
-      flex-wrap: wrap;
-    }
-    #toolbar input {
-      background: #0b1021;
-      color: #e4e7f1;
-      border: 1px solid #25325c;
-      padding: 6px 8px;
-      border-radius: 4px;
-      min-width: 220px;
-    }
-    #toolbar select {
-      background: #0b1021;
-      color: #e4e7f1;
-      border: 1px solid #25325c;
-      padding: 6px 8px;
-      border-radius: 4px;
-    }
-    #toolbar button {
-      background: #25325c;
-      color: #e4e7f1;
-      border: 1px solid #3b4a7a;
-      padding: 6px 10px;
-      border-radius: 4px;
-      cursor: pointer;
-    }
-    #toolbar button:hover {
-      background: #2f3c6e;
-    }
-    #content {
-      display: flex;
-      width: 100%;
-      height: calc(100% - 46px);
-    }
-    #cy {
-      flex: 1;
-    }
-    #sidebar {
-      width: 320px;
-      background: #0d152d;
-      border-left: 1px solid #1f2a4d;
-      padding: 10px 12px;
-      overflow-y: auto;
-    }
-    #sidebar h3 {
-      margin: 12px 0 6px;
-      font-size: 13px;
-      color: #c9d4ff;
-      letter-spacing: 0.2px;
-    }
-    #sidebar ol {
-      margin: 0 0 10px 16px;
-      padding: 0;
-      color: #c4ccdf;
-      font-size: 12px;
-    }
-    #sidebar li {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 2px 0;
-      cursor: pointer;
-    }
-    #sidebar li:hover {
-      color: #ffd166;
-    }
-    .node-name {
-      word-break: break-all;
-    }
-    .count {
-      color: #9bb0ff;
-      font-variant-numeric: tabular-nums;
-    }
-    #status {
-      margin-left: auto;
-      opacity: 0.8;
-    }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0b1021; color: #e4e7f1; }
+    body { display: flex; flex-direction: column; }
+    #toolbar { padding: 8px 12px; background: #11172e; border-bottom: 1px solid #1f2a4d; display: flex; align-items: center; gap: 10px; font-size: 14px; flex-wrap: wrap; }
+    #toolbar input { background: #0b1021; color: #e4e7f1; border: 1px solid #25325c; padding: 6px 8px; border-radius: 4px; min-width: 220px; }
+    #toolbar select { background: #0b1021; color: #e4e7f1; border: 1px solid #25325c; padding: 6px 8px; border-radius: 4px; }
+    #toolbar button { background: #25325c; color: #e4e7f1; border: 1px solid #3b4a7a; padding: 6px 10px; border-radius: 4px; cursor: pointer; }
+    #toolbar button:hover { background: #2f3c6e; }
+    #content { display: flex; width: 100%; height: calc(100% - 46px); }
+    #cy { flex: 1; }
+    #sidebar { width: 320px; background: #0d152d; border-left: 1px solid #1f2a4d; padding: 10px 12px; overflow-y: auto; }
+    #sidebar h3 { margin: 12px 0 6px; font-size: 13px; color: #c9d4ff; letter-spacing: 0.2px; }
+    #sidebar ol { margin: 0 0 10px 16px; padding: 0; color: #c4ccdf; font-size: 12px; }
+    #sidebar li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; cursor: pointer; }
+    #sidebar li:hover { color: #ffd166; }
+    .node-name { word-break: break-all; }
+    .count { color: #9bb0ff; font-variant-numeric: tabular-nums; }
+    #status { margin-left: auto; opacity: 0.8; }
   </style>
 </head>
 <body>
@@ -146,33 +66,37 @@
         data = await res.json();
       } catch (err) {
         console.warn(err);
-        const pasted = prompt("deps.cyto.json not found. Paste Cytoscape JSON to view:");
-        if (!pasted) return;
-        try {
-          data = JSON.parse(pasted);
-        } catch (parseErr) {
-          statusEl.textContent = "Invalid JSON input";
-          console.error(parseErr);
-          return;
-        }
+        statusEl.textContent = "Select deps.cyto.json to view";
+        const picker = Object.assign(document.createElement("input"), {
+          type: "file",
+          accept: ".json,application/json",
+        });
+        picker.setAttribute("style", "display:none");
+        document.body.appendChild(picker);
+        data = await new Promise((resolve) => {
+          picker.addEventListener(
+            "change",
+            async () => {
+              const file = picker.files?.[0];
+              if (!file) return resolve(null);
+              try {
+                resolve(JSON.parse(await file.text()));
+              } catch (parseErr) {
+                console.error(parseErr);
+                statusEl.textContent = "Invalid JSON file";
+                resolve(null);
+              }
+            },
+            { once: true },
+          );
+          picker.click();
+        });
+        if (!data) return;
       }
 
-        const layoutOptions = {
-          name: "cose",
-          fit: true,
-          animate: false,
-          padding: 120,
-          randomize: true,
-          nodeOverlap: 5,
-          nodeRepulsion: 16000,
-          idealEdgeLength: 220,
-          componentSpacing: 260
-        };
+        const layoutOptions = { name: "cose", fit: true, animate: false, padding: 120, randomize: true, nodeOverlap: 5, nodeRepulsion: 16000, idealEdgeLength: 220, componentSpacing: 260 };
 
-        const palette = [
-          "#5aa9e6", "#7fc8f8", "#ffe45e", "#ff6392", "#bc6ff1",
-          "#6ede8a", "#f19c79", "#f5cac3", "#84dcc6", "#95b2ff"
-        ];
+        const palette = ["#5aa9e6", "#7fc8f8", "#ffe45e", "#ff6392", "#bc6ff1", "#6ede8a", "#f19c79", "#f5cac3", "#84dcc6", "#95b2ff"];
 
         const cy = cytoscape({
           container: document.getElementById("cy"),

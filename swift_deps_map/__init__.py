@@ -320,6 +320,11 @@ def parse_args() -> argparse.Namespace:
         help="Path to write the exported graph. Defaults to stdout when omitted.",
     )
     parser.add_argument(
+        "--include-viewer",
+        action="store_true",
+        help="When using --graph-format cytoscape and --graph-output, also copy a bundled HTML viewer beside the graph.",
+    )
+    parser.add_argument(
         "--version",
         action="version",
         version=f"%(prog)s {__version__}",
@@ -383,10 +388,16 @@ def run(args: argparse.Namespace) -> int:
             try:
                 args.graph_output.parent.mkdir(parents=True, exist_ok=True)
                 args.graph_output.write_text(graph_payload, encoding="utf-8")
+                if args.graph_format == "cytoscape" and args.include_viewer:
+                    viewer_src = Path(__file__).with_name("cyto_viewer.html")
+                    viewer_dst = args.graph_output.parent / "cyto_viewer.html"
+                    viewer_dst.write_text(viewer_src.read_text(encoding="utf-8"), encoding="utf-8")
             except OSError as exc:
                 print(f"Failed to write graph output: {exc}", file=sys.stderr)
                 return 1
             print(f"\nGraph ({args.graph_format}) written to {args.graph_output}")
+            if args.graph_format == "cytoscape" and args.include_viewer:
+                print(f"Viewer written to {viewer_dst}")
         else:
             print(f"\n=== {args.graph_format.upper()} Graph ===")
             print(graph_payload)

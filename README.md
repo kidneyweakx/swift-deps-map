@@ -35,6 +35,7 @@ python -m swift_deps_map --help
 - `--json PATH` Write the JSON report to PATH.
 - `--graph-format {mermaid,dot,cytoscape}` Choose graph export format.
 - `--graph-output PATH` Write graph output to PATH (stdout if omitted).
+- `--include-viewer` When using `--graph-format cytoscape` with `--graph-output`, also drop `cyto_viewer.html` beside the JSON so you can open it directly.
 - `--version` Show the CLI version.
 
 ## Outputs
